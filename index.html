@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Ponto do café</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--esp:#2a1a12;--esp2:#3b2418;--esp3:#5a3a28;--foam:#f3e9df;--mut:#c4ab98;--acc:#e8902a;--ok:#5cc489;--bad:#ff6b5b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--esp);color:var(--foam);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:0 18px;font-weight:600;background:var(--esp3);color:var(--foam)}
+button.pri{background:var(--acc);color:var(--esp)}
+button.ghost{background:transparent;border:1px solid var(--esp3)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{min-height:48px;border:1px solid var(--esp3);border-radius:12px;padding:0 14px;background:#1d120c;color:var(--foam)}
+label{display:grid;gap:6px;font-size:14px;color:var(--mut)}
+nav{display:flex;gap:8px;align-items:center;padding:12px 18px;background:var(--esp2);flex-wrap:wrap}
+nav h1{font-size:22px;margin-right:auto}
+nav button{min-height:44px;padding:0 14px}
+nav button.on{background:var(--foam);color:var(--esp)}
+.view{display:none;padding:18px}.view.on{display:block}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* quiosque */
+.kiosk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;max-width:1400px;margin:0 auto}
+@media(max-width:820px){.kiosk{grid-template-columns:minmax(0,1fr)}}
+.cam{position:relative;border-radius:22px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.frame{position:absolute;inset:14% 24%;border:4px dashed rgba(243,233,223,.5);border-radius:50%;pointer-events:none;transition:border-color .2s}
+.frame.seen{border-color:var(--acc);border-style:solid}
+.status{position:absolute;left:0;right:0;bottom:0;padding:16px 20px;background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:18px;font-weight:600}
+.result{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:rgba(42,26,18,.94)}
+.result.on{display:grid}
+.result .ic{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px;font-size:48px;font-weight:700}
+.result.out .ic{background:var(--acc);color:var(--esp)}.result.back .ic{background:var(--ok);color:var(--esp)}
+.result h2{font-size:clamp(30px,5vw,48px)}
+.result p{font-size:20px;margin:8px 0 18px;color:var(--mut)}
+.clock{font-family:Outfit,sans-serif;font-size:clamp(44px,7vw,72px);font-weight:700;line-height:1}
+.date{color:var(--mut);margin-bottom:18px}
+.panel{background:var(--esp2);border-radius:22px;padding:20px}
+.panel h3{font-size:20px;margin-bottom:12px}
+.pp{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:#24160f;margin-bottom:8px;align-items:center}
+.pp b{font-size:18px}.pp small{color:var(--mut)}
+.pp .t{font-family:Outfit,sans-serif;font-size:22px;font-weight:700}
+.pp.late{background:#4a1d17}.pp.late .t{color:var(--bad)}
+.empty{color:var(--mut)}
+.manual{margin-top:14px;width:100%}
+
+/* geral */
+.box{max-width:1100px;margin:0 auto}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.row>label{flex:1 1 180px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--foam);margin:12px 0}
+.chk input{min-height:auto;width:22px;height:22px;flex:none}
+.prog{height:10px;border-radius:5px;background:#1d120c;overflow:hidden;margin:12px 0}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--esp3)}
+th{color:var(--mut);font-weight:500;font-size:13px}
+td.late{color:var(--bad);font-weight:600}
+.scroll{overflow-x:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.kpi{background:var(--esp2);border-radius:16px;padding:14px 16px}.kpi b{display:block;font-family:Outfit,sans-serif;font-size:30px}.kpi span{color:var(--mut);font-size:14px}
+.note{color:var(--mut);font-size:14px}
+.lock{max-width:360px;margin:60px auto;text-align:center}
+.lock input{text-align:center;font-size:28px;letter-spacing:.4em;width:100%;margin:14px 0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;place-items:center;padding:18px;z-index:9}
+.modal.on{display:grid}
+.modal .panel{width:min(520px,100%);max-height:85vh;overflow:auto}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--foam);color:var(--esp);padding:12px 18px;border-radius:12px;font-weight:600;display:none;z-index:10}
+.toast.on{display:block}
+.load{position:fixed;inset:0;background:var(--esp);display:grid;place-items:center;text-align:center;z-index:20;padding:20px}
+.load.off{display:none}
+</style>
+</head>
+<body>
+
+<div class="load" id="load"><div><h2 style="font-size:32px">Ponto do café</h2><p id="loadMsg" class="note">Carregando o reconhecimento facial…</p></div></div>
+
+<nav>
+ <h1>☕ Ponto do café</h1>
+ <button data-v="kiosk" class="on">Café</button>
+ <button data-v="rel">Relatório</button>
+ <button data-v="cad">Pessoas</button>
+ <button data-v="cfg">Ajustes</button>
+ <button id="fs" class="ghost" aria-label="Tela cheia">⛶</button>
+</nav>
+
+<!-- QUIOSQUE -->
+<section class="view on" id="v-kiosk">
+ <div class="kiosk">
+  <div class="cam" id="cam">
+   <video id="video" autoplay muted playsinline></video>
+   <div class="frame" id="frame"></div>
+   <div class="status" id="status">Iniciando câmera…</div>
+   <div class="result" id="result"><div>
+    <div class="ic" id="rIc"></div>
+    <h2 id="rName"></h2>
+    <p id="rTxt"></p>
+    <button class="ghost" id="undo">Não sou eu / desfazer</button>
+   </div></div>
+  </div>
+  <div>
+   <div class="clock" id="clock">--:--</div>
+   <div class="date" id="date"></div>
+   <div class="panel">
+    <h3>No café agora</h3>
+    <div id="onBreak"></div>
+    <button class="manual ghost" id="manualBtn">Registrar sem reconhecimento</button>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- RELATÓRIO -->
+<section class="view" id="v-rel"><div class="box" data-locked>
+ <div class="row">
+  <label>De<input type="date" id="rDe"></label>
+  <label>Até<input type="date" id="rAte"></label>
+  <label>Pessoa<select id="rPes"><option value="">Todas</option></select></label>
+  <button class="pri" id="csv">Baixar planilha (CSV)</button>
+ </div>
+ <div class="kpis" id="kpis"></div>
+ <div class="scroll"><table><thead><tr><th>Data</th><th>Nome</th><th>Setor</th><th>Saída</th><th>Volta</th><th>Duração</th><th>Forma</th><th></th></tr></thead><tbody id="rBody"></tbody></table></div>
+</div></section>
+
+<!-- CADASTRO -->
+<section class="view" id="v-cad"><div class="box grid2" data-locked>
+ <div class="panel">
+  <h3>Cadastrar rosto</h3>
+  <div class="row" style="margin-top:8px">
+   <label>Nome<input id="cNome" maxlength="40"></label>
+   <label>Setor<input id="cSetor" maxlength="30"></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="cOk"> A pessoa foi informada e autorizou o uso do rosto apenas para registrar as pausas de café.</label>
+  <p class="note">Peça para a pessoa olhar para a câmera, sem boné ou óculos escuros. Vou tirar 5 amostras, mexendo um pouco a cabeça entre elas.</p>
+  <div class="prog"><i id="cProg"></i></div>
+  <button class="pri" id="cGo">Capturar rosto</button>
+  <p class="note" id="cMsg"></p>
+  <div class="cam" style="margin-top:12px;aspect-ratio:4/3"><video id="video2" autoplay muted playsinline></video></div>
+ </div>
+ <div class="panel">
+  <h3>Pessoas cadastradas <span id="cCount" class="note"></span></h3>
+  <div id="cList" style="margin-top:12px"></div>
+ </div>
+</div></section>
+
+<!-- AJUSTES -->
+<section class="view" id="v-cfg"><div class="box" data-locked>
+ <div class="panel">
+  <h3>Ajustes</h3>
+  <div class="row" style="margin-top:12px">
+   <label>Tempo máximo de pausa (min)<input type="number" id="gMax" min="1" max="120"></label>
+   <label>Rigor do reconhecimento<select id="gThr"><option value="0.42">Alto (menos erros, pode pedir de novo)</option><option value="0.5">Normal</option><option value="0.56">Baixo (reconhece mais fácil)</option></select></label>
+   <label>Senha de administrador<input id="gPin" inputmode="numeric" maxlength="8"></label>
+   <button class="pri" id="gSave">Salvar</button>
+  </div>
+  <p class="note">Ajustes, Pessoas e Relatório pedem a senha. A senha inicial é 1234: troque antes de deixar o tablet no café.</p>
+ </div>
+ <div class="panel" style="margin-top:18px">
+  <h3>Cópia de segurança</h3>
+  <p class="note">Tudo fica guardado só neste aparelho. Baixe uma cópia de vez em quando, ou use-a para passar os cadastros para outro tablet.</p>
+  <div class="row"><button id="bkOut">Baixar cópia</button><label style="flex:0 1 auto">Restaurar cópia<input type="file" id="bkIn" accept=".json"></label></div>
+ </div>
+</div></section>
+
+<!-- senha -->
+<div class="lock view" id="v-lock"><h2>Área do administrador</h2><input id="pin" type="password" inputmode="numeric" maxlength="8" aria-label="Senha"><button class="pri" id="pinGo" style="width:100%">Entrar</button><p class="note" id="pinMsg"></p></div>
+
+<!-- manual -->
+<div class="modal" id="mModal"><div class="panel">
+ <h3>Quem é você?</h3>
+ <p class="note">Use só se a câmera não reconheceu. Fica marcado como registro manual.</p>
+ <div class="names" id="mNames"></div>
+ <button class="ghost" id="mClose" style="width:100%">Cancelar</button>
+</div></div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
+<script>
+{
+const MODELS='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const mins=ms=>Math.max(0,Math.round(ms/60000));
+const fmtDur=ms=>{const m=mins(ms);return m<60?m+' min':Math.floor(m/60)+'h'+pad(m%60)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+// armazenamento
+const st={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Memória do aparelho cheia: baixe uma cópia e limpe registros antigos.')}}};
+let people=st.get('pc_people',[]);   // {id,nome,setor,desc:[[128]...],criado}
+let log=st.get('pc_log',[]);         // {id,pid,nome,setor,saida,volta,modo}
+let cfg=Object.assign({max:15,thr:0.5,pin:'1234'},st.get('pc_cfg',{}));
+const saveP=()=>st.set('pc_people',people),saveL=()=>st.set('pc_log',log),saveC=()=>st.set('pc_cfg',cfg);
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3500)}
+
+// ----- navegação / senha
+let unlocked=false,pendingView=null,view='kiosk';
+function show(v){
+ if(v!=='kiosk'&&!unlocked){pendingView=v;v='lock';setTimeout(()=>$('pin').focus(),50)}
+ document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+ document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='lock'?pendingView:v)));
+ view=v;
+ if(v==='rel')renderRel();if(v==='cad'){renderCad();attach($('video2'))}if(v==='cfg')renderCfg();if(v==='kiosk'){unlocked=false;attach($('video'))}
+}
+document.querySelectorAll('nav [data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('pinGo').onclick=()=>{if($('pin').value===String(cfg.pin)){unlocked=true;$('pin').value='';$('pinMsg').textContent='';show(pendingView)}else{$('pinMsg').textContent='Senha errada.';$('pin').value=''}};
+$('pin').onkeydown=e=>{if(e.key==='Enter')$('pinGo').click()};
+$('fs').onclick=()=>{const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen?.())?.catch?.(()=>{})};
+
+// ----- câmera
+let stream=null;
+async function startCam(){
+ const fail=t=>{camErr=t;$('status').innerHTML='';const s=document.createElement('div');s.textContent=t;const b=document.createElement('button');b.className='pri';b.textContent='Tentar abrir a câmera de novo';b.style.marginTop='10px';b.onclick=async()=>{if(await startCam()){$('status').textContent='Câmera ligada.';$('load').classList.add('off')}};$('status').append(s,b);$('loadMsg').textContent=t;return false};
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)
+  return fail('A câmera está bloqueada porque a página não foi aberta por um link https://. Abra pelo link do tiiny.host (ou Netlify) no Chrome, e não pelo arquivo baixado. Endereço atual: '+location.protocol+'//'+location.host);
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});camErr='';attach($('video'));attach($('video2'));return true}
+ catch(e){
+  const n=e&&e.name||'';
+  if(n==='NotAllowedError'||n==='SecurityError')return fail('A permissão da câmera foi negada. Toque no cadeado ao lado do endereço → Permissões → Câmera → Permitir, e recarregue. Se estiver dentro do WhatsApp ou Instagram, abra o link no Chrome.');
+  if(n==='NotFoundError'||n==='OverconstrainedError')return fail('Não encontrei uma câmera neste aparelho.');
+  if(n==='NotReadableError'||n==='AbortError')return fail('A câmera está sendo usada por outro app. Feche a câmera, WhatsApp ou chamadas de vídeo e tente de novo.');
+  return fail('Não consegui abrir a câmera ('+(n||e)+').');
+ }
+}
+let camErr='';
+function attach(v){if(stream&&v.srcObject!==stream){v.srcObject=stream;v.play().catch(()=>{})}}
+let wake=null;async function keepAwake(){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+
+// ----- reconhecimento
+let matcher=null,ready=false;
+const detOpts=()=>new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.5});
+function buildMatcher(){
+ const L=people.filter(p=>p.desc?.length).map(p=>new faceapi.LabeledFaceDescriptors(p.id,p.desc.map(d=>new Float32Array(d))));
+ matcher=L.length?new faceapi.FaceMatcher(L,+cfg.thr):null;
+}
+async function detect(v){
+ if(!v.videoWidth)return null;
+ return await faceapi.detectSingleFace(v,detOpts()).withFaceLandmarks().withFaceDescriptor();
+}
+
+// ----- quiosque
+let streak={id:null,n:0},pause=0,lastAct={},lastEntry=null,resTimer=null;
+const openBreak=pid=>log.find(r=>r.pid===pid&&!r.volta);
+function register(p,modo){
+ const now=Date.now();
+ const o=openBreak(p.id);
+ if(o){o.volta=now;lastEntry={type:'back',ref:o};saveL();
+  const d=now-o.saida,late=mins(d)>cfg.max;
+  showResult('back',p.nome,`Bom trabalho! Pausa de ${fmtDur(d)}${late?' — passou do tempo de '+cfg.max+' min':''}.`,'✓');
+ }else{
+  const r={id:uid(),pid:p.id,nome:p.nome,setor:p.setor||'',saida:now,volta:null,modo};
+  log.push(r);lastEntry={type:'out',ref:r};saveL();
+  showResult('out',p.nome,`Saída para o café às ${hm(now)}. Bom café!`,'☕');
+ }
+ lastAct[p.id]=now;renderBreak();
+}
+function showResult(cls,nome,txt,ic){
+ const r=$('result');r.className='result on '+cls;$('rName').textContent=cls==='out'?'Até já, '+nome:'Bem-vindo de volta, '+nome;$('rTxt').textContent=txt;$('rIc').textContent=ic;
+ pause=Date.now()+4500;clearTimeout(resTimer);resTimer=setTimeout(()=>r.className='result',4500);
+}
+$('undo').onclick=()=>{
+ if(!lastEntry)return;
+ if(lastEntry.type==='out')log=log.filter(r=>r!==lastEntry.ref);else lastEntry.ref.volta=null;
+ delete lastAct[lastEntry.ref.pid];lastEntry=null;saveL();renderBreak();
+ $('result').className='result';pause=Date.now()+1500;toast('Registro desfeito.');
+};
+async function loop(){
+ try{
+  if(ready&&!camErr&&view==='kiosk'&&Date.now()>pause&&!$('mModal').classList.contains('on')){
+   const v=$('video');const det=await detect(v);
+   $('frame').classList.toggle('seen',!!det);
+   if(!people.length){$('status').textContent='Nenhuma pessoa cadastrada ainda. Cadastre em “Pessoas”.'}
+   else if(!det){$('status').textContent='Olhe para a câmera para registrar sua pausa';streak={id:null,n:0}}
+   else{
+    const m=matcher.findBestMatch(det.descriptor);
+    if(m.label==='unknown'){$('status').textContent='Rosto não reconhecido. Chegue mais perto ou use o registro manual.';streak={id:null,n:0}}
+    else{
+     streak=streak.id===m.label?{id:m.label,n:streak.n+1}:{id:m.label,n:1};
+     const p=people.find(x=>x.id===m.label);
+     $('status').textContent='Reconhecendo '+p.nome+'…';
+     if(streak.n>=3){
+      streak={id:null,n:0};
+      if(Date.now()-(lastAct[p.id]||0)<60000){$('status').textContent=p.nome+', seu registro já foi feito agora há pouco.';pause=Date.now()+2500}
+      else register(p,'rosto');
+     }
+    }
+   }
+  }
+ }catch(e){console.error(e)}
+ setTimeout(loop,view==='kiosk'?250:800);
+}
+function renderBreak(){
+ const open=log.filter(r=>!r.volta).sort((a,b)=>a.saida-b.saida),now=Date.now();
+ $('onBreak').innerHTML=open.length?open.map(r=>{const d=now-r.saida,late=mins(d)>cfg.max;
+  return `<div class="pp${late?' late':''}"><div><b>${esc(r.nome)}</b><br><small>${esc(r.setor)} · saiu ${hm(r.saida)}</small></div><div class="t">${fmtDur(d)}</div></div>`}).join(''):'<p class="empty">Ninguém em pausa.</p>';
+}
+function tick(){const d=new Date();$('clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes());$('date').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});renderBreak()}
+setInterval(tick,15000);
+
+// manual
+$('manualBtn').onclick=()=>{
+ if(!people.length){toast('Nenhuma pessoa cadastrada.');return}
+ $('mNames').innerHTML=people.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(p=>`<button data-pid="${esc(p.id)}">${esc(p.nome)}${openBreak(p.id)?' ☕':''}</button>`).join('');
+ $('mModal').classList.add('on');
+};
+$('mNames').onclick=e=>{const b=e.target.closest('[data-pid]');if(!b)return;const p=people.find(x=>x.id===b.dataset.pid);$('mModal').classList.remove('on');if(p)register(p,'manual')};
+$('mClose').onclick=()=>$('mModal').classList.remove('on');
+
+// ----- cadastro
+function renderCad(){
+ $('cCount').textContent='('+people.length+')';
+ $('cList').innerHTML=people.length?people.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(p=>`<div class="pp"><div><b>${esc(p.nome)}</b><br><small>${esc(p.setor)} · ${p.desc.length} amostras</small></div><div style="display:flex;gap:6px"><button class="ghost" data-add="${esc(p.id)}">+ Amostras</button><button class="ghost" data-rm="${esc(p.id)}">Excluir</button></div></div>`).join(''):'<p class="empty">Ninguém cadastrado ainda.</p>';
+}
+let addTo=null;
+$('cList').onclick=e=>{
+ const a=e.target.closest('[data-add]'),r=e.target.closest('[data-rm]');
+ if(a){const p=people.find(x=>x.id===a.dataset.add);addTo=p.id;$('cNome').value=p.nome;$('cSetor').value=p.setor;$('cOk').checked=true;$('cMsg').textContent='Capture de novo para melhorar o reconhecimento de '+p.nome+'.'}
+ if(r){if(r.dataset.sure){people=people.filter(x=>x.id!==r.dataset.rm);saveP();buildMatcher();renderCad();toast('Cadastro e dados do rosto excluídos.')}else{r.dataset.sure=1;r.textContent='Confirmar?';setTimeout(()=>{if(r.isConnected){delete r.dataset.sure;r.textContent='Excluir'}},3500)}}
+};
+$('cNome').oninput=()=>{addTo=null};
+$('cGo').onclick=async()=>{
+ const nome=$('cNome').value.trim(),setor=$('cSetor').value.trim();
+ if(!ready){$('cMsg').textContent='O reconhecimento ainda está carregando.';return}
+ if(camErr){$('cMsg').textContent=camErr;return}
+ if(!nome){$('cMsg').textContent='Escreva o nome.';return}
+ if(!$('cOk').checked){$('cMsg').textContent='Marque a autorização da pessoa antes de capturar.';return}
+ $('cGo').disabled=true;const got=[];let tries=0;
+ while(got.length<5&&tries<60){
+  tries++;$('cMsg').textContent=`Olhe para a câmera… amostra ${got.length+1} de 5`;
+  const d=await detect($('video2'));
+  if(d&&d.detection.score>.6){got.push(Array.from(d.descriptor));$('cProg').style.width=(got.length*20)+'%';await new Promise(r=>setTimeout(r,600))}
+  else await new Promise(r=>setTimeout(r,250));
+ }
+ $('cGo').disabled=false;
+ if(got.length<3){$('cMsg').textContent='Não consegui ver o rosto direito. Melhore a luz e tente de novo.';$('cProg').style.width='0';return}
+ // aviso se parece com outra pessoa
+ if(matcher&&!addTo){const m=matcher.findBestMatch(new Float32Array(got[0]));if(m.label!=='unknown'){const o=people.find(x=>x.id===m.label);if(o&&o.nome.toLowerCase()!==nome.toLowerCase()){$('cMsg').textContent=`Esse rosto parece com ${o.nome}, que já está cadastrado. Se for a mesma pessoa, use “+ Amostras” nela.`;$('cProg').style.width='0';return}}}
+ let p=addTo?people.find(x=>x.id===addTo):null;
+ if(p){p.desc=p.desc.concat(got).slice(-15);p.setor=setor}
+ else{p={id:uid(),nome,setor,desc:got,criado:Date.now()};people.push(p)}
+ saveP();buildMatcher();renderCad();
+ $('cMsg').textContent=`${nome} cadastrado(a) com ${got.length} amostras.`;$('cNome').value='';$('cSetor').value='';$('cOk').checked=false;addTo=null;
+ setTimeout(()=>$('cProg').style.width='0',1200);
+};
+
+// ----- relatório
+const today=ymd(new Date());$('rDe').value=today;$('rAte').value=today;
+function relRows(){
+ const de=$('rDe').value||'0000',ate=$('rAte').value||'9999',pid=$('rPes').value;
+ return log.filter(r=>{const d=ymd(new Date(r.saida));return d>=de&&d<=ate&&(!pid||r.pid===pid)}).sort((a,b)=>b.saida-a.saida);
+}
+function renderRel(){
+ const sel=$('rPes'),cur=sel.value;
+ const names=[...new Map(log.map(r=>[r.pid,r.nome])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+ sel.innerHTML='<option value="">Todas</option>'+names.map(([id,n])=>`<option value="${esc(id)}"${id===cur?' selected':''}>${esc(n)}</option>`).join('');
+ const R=relRows(),done=R.filter(r=>r.volta),tot=done.reduce((a,r)=>a+(r.volta-r.saida),0),late=done.filter(r=>mins(r.volta-r.saida)>cfg.max).length;
+ $('kpis').innerHTML=[[R.length,'pausas'],[done.length?fmtDur(tot/done.length):'—','duração média'],[late,'passaram de '+cfg.max+' min'],[R.length-done.length,'ainda em pausa']].map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+ $('rBody').innerHTML=R.length?R.map(r=>{const d=r.volta?r.volta-r.saida:null,lt=d!==null&&mins(d)>cfg.max;
+  return `<tr><td>${new Date(r.saida).toLocaleDateString('pt-BR')}</td><td>${esc(r.nome)}</td><td>${esc(r.setor)}</td><td>${hm(r.saida)}</td><td>${r.volta?hm(r.volta):'—'}</td><td class="${lt?'late':''}">${d!==null?fmtDur(d):'em pausa'}</td><td>${r.modo==='manual'?'Manual':'Rosto'}</td><td><button class="ghost" data-del="${esc(r.id)}" style="min-height:36px;padding:0 10px">Apagar</button></td></tr>`}).join(''):'<tr><td colspan="8" class="empty">Nenhuma pausa nesse período.</td></tr>';
+}
+['rDe','rAte','rPes'].forEach(i=>$(i).onchange=renderRel);
+$('rBody').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;if(b.dataset.sure){log=log.filter(r=>r.id!==b.dataset.del);saveL();renderRel();renderBreak()}else{b.dataset.sure=1;b.textContent='Confirmar?'}};
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+$('csv').onclick=()=>{
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const lines=[['Data','Nome','Setor','Saída','Volta','Duração (min)','Passou do limite','Forma'].map(q).join(';')];
+ relRows().slice().reverse().forEach(r=>{const d=r.volta?mins(r.volta-r.saida):'';lines.push([new Date(r.saida).toLocaleDateString('pt-BR'),r.nome,r.setor,hm(r.saida),r.volta?hm(r.volta):'',d,d!==''&&d>cfg.max?'Sim':'Não',r.modo==='manual'?'Manual':'Rosto'].map(q).join(';'))});
+ download(`pausas-cafe_${$('rDe').value}_a_${$('rAte').value}.csv`,'﻿'+lines.join('\r\n'),'text/csv');
+};
+
+// ----- ajustes
+function renderCfg(){$('gMax').value=cfg.max;$('gThr').value=String(cfg.thr);$('gPin').value=cfg.pin}
+$('gSave').onclick=()=>{
+ const pin=$('gPin').value.trim();if(pin.length<4){toast('A senha precisa ter pelo menos 4 dígitos.');return}
+ cfg={max:Math.max(1,Math.min(120,+$('gMax').value||15)),thr:+$('gThr').value||.5,pin};saveC();if(ready)buildMatcher();toast('Ajustes salvos.')
+};
+$('bkOut').onclick=()=>download(`backup-ponto-cafe_${ymd(new Date())}.json`,JSON.stringify({v:1,people,log,cfg}),'application/json');
+$('bkIn').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());if(!Array.isArray(d.people)||!Array.isArray(d.log))throw 0;
+  people=d.people;log=d.log;cfg=Object.assign(cfg,d.cfg||{});saveP();saveL();saveC();if(ready)buildMatcher();renderCfg();toast('Cópia restaurada: '+people.length+' pessoas, '+log.length+' pausas.')}
+ catch(err){toast('Esse arquivo não é uma cópia válida.')}
+ e.target.value='';
+};
+
+// ----- início
+tick();
+(async()=>{
+ const camOk=startCam();
+ try{
+  if(!window.faceapi)throw new Error('lib');
+  $('loadMsg').textContent='Carregando modelos de reconhecimento (só na primeira vez demora mais)…';
+  await faceapi.tf?.setBackend?.('webgl').catch(()=>{});await faceapi.tf?.ready?.();
+  await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(MODELS),faceapi.nets.faceLandmark68Net.loadFromUri(MODELS),faceapi.nets.faceRecognitionNet.loadFromUri(MODELS)]);
+  buildMatcher();ready=true;
+ }catch(e){console.error(e);$('loadMsg').textContent='Não consegui carregar o reconhecimento facial. Confira a internet do aparelho e recarregue a página.';return}
+ await camOk;keepAwake();
+ $('load').classList.add('off');
+ if(!camErr&&!people.length)$('status').textContent='Nenhuma pessoa cadastrada ainda. Cadastre em “Pessoas”.';
+ loop();
+})();
+}
+</script>
+</body>
+</html>
